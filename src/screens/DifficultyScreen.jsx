@@ -95,23 +95,34 @@ const DifficultyScreen = () => {
   }, []);
 
   const getFilteredLeaderboard = () => {
-    const targetGrade = String(settings.grade);
-    
-    const filtered = leaderboard.filter(log => log.grade === targetGrade && log.estate === currentEstate);
-    
-    const userScores = {};
-    filtered.forEach(log => {
-      if (!userScores[log.name]) {
-        userScores[log.name] = 0;
-      }
-      userScores[log.name] += log.score;
-    });
+  const targetGrade = String(settings.grade);
 
-    return Object.entries(userScores)
-      .map(([name, totalScore]) => ({ name, totalScore }))
-      .sort((a, b) => b.totalScore - a.totalScore)
-      .slice(0, 110);
-  };
+  const filtered = leaderboard.filter(
+    log => log.grade === targetGrade && log.estate === currentEstate
+  );
+
+  const sessions = {};
+
+  filtered.forEach((log, index) => {
+    // Каждая игровая сессия — отдельная запись
+    const sessionKey = log.sessionId || `unknown-${index}`;
+
+    if (!sessions[sessionKey]) {
+      sessions[sessionKey] = {
+        sessionId: log.sessionId,
+        name: log.name,
+        totalScore: 0
+      };
+    }
+
+    // Суммируем баллы только внутри этой сессии
+    sessions[sessionKey].totalScore += log.score;
+  });
+
+  return Object.values(sessions)
+    .sort((a, b) => b.totalScore - a.totalScore)
+    .slice(0, 110);
+};
 
   const currentLeaders = getFilteredLeaderboard();
 
@@ -195,7 +206,7 @@ const DifficultyScreen = () => {
               </thead>
               <tbody>
                 {currentLeaders.map((player, index) => (
-                  <tr key={`leader-row-${index}`} className={`row-rank-${index + 1}`}>
+                  <tr key={`leader-${player.sessionId || index}`} className={`row-rank-${index + 1}`}>
                     <td className="td-position">
                       {index === 0 ? "👑" : index + 1}
                     </td>
